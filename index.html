@@ -1,1 +1,151 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FC Mini Ultimate 11</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #173a2a, #090d16 70%);
+      color: #fff;
+      padding: 16px;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    .top {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 14px; flex-wrap: wrap;
+    }
+    h1 { margin: 0; font-size: 20px; }
+    .ovr {
+      background: #f5b82e; color: #111; font-weight: 800;
+      padding: 6px 12px; border-radius: 999px; font-size: 14px;
+    }
+    .pitch {
+      background: linear-gradient(180deg, #1d6b43 0%, #144d30 100%);
+      border: 2px solid rgba(255,255,255,.25);
+      border-radius: 18px;
+      padding: 18px 10px;
+      display: grid;
+      gap: 14px;
+    }
+    .row { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+    .card {
+      width: 96px;
+      background: linear-gradient(160deg, #2b3448, #121722);
+      border: 1.5px solid #d4af37;
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform .15s ease, border-color .15s ease;
+    }
+    .card:hover { transform: translateY(-2px); }
+    .card.selected { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56,189,248,.4); }
+    .rating { font-size: 16px; font-weight: 900; color: #facc15; }
+    .pos { font-size: 11px; opacity: .85; }
+    .name { font-size: 12px; font-weight: 700; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bench {
+      margin-top: 14px;
+      background: rgba(15, 23, 42, .85);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .bench-title { font-size: 13px; margin-bottom: 8px; opacity: .85; }
+    .hint { margin-top: 10px; font-size: 12px; opacity: .75; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <h1>FC Mini Ultimate 11</h1>
+      <div class="ovr" id="ovrBadge">OVR: 0</div>
+    </div>
 
+    <div class="pitch" id="pitch"></div>
+
+    <div class="bench">
+      <div class="bench-title">الاحتياط (اضغط لاعب أساسي ثم لاعب احتياط للتبديل)</div>
+      <div class="row" id="bench"></div>
+    </div>
+
+    <div class="hint">للتثبيت على الآيفون: مشاركة ← إضافة إلى الشاشة الرئيسية</div>
+  </div>
+
+  <script>
+    const xi = [
+      { id: 1, name: "رونالدو", pos: "ST", ovr: 91, row: 0 },
+      { id: 2, name: "فارس", pos: "RW", ovr: 89, row: 0 },
+      { id: 3, name: "فينيسيوس", pos: "LW", ovr: 90, row: 0 },
+      { id: 4, name: "بيلينغهام", pos: "CAM", ovr: 90, row: 1 },
+      { id: 5, name: "فالفيردي", pos: "CM", ovr: 88, row: 1 },
+      { id: 6, name: "رودري", pos: "CDM", ovr: 91, row: 1 },
+      { id: 7, name: "ديفيز", pos: "LB", ovr: 85, row: 2 },
+      { id: 8, name: "فان دايك", pos: "CB", ovr: 89, row: 2 },
+      { id: 9, name: "ميليتاو", pos: "CB", ovr: 86, row: 2 },
+      { id: 10, name: "حكيمي", pos: "RB", ovr: 86, row: 2 },
+      { id: 11, name: "كورتوا", pos: "GK", ovr: 90, row: 3 }
+    ];
+
+    const bench = [
+      { id: 12, name: "مبابي", pos: "ST", ovr: 91 },
+      { id: 13, name: "زيدان", pos: "CAM", ovr: 92 },
+      { id: 14, name: "سالم", pos: "RW", ovr: 84 }
+    ];
+
+    let selected = null; // { list: 'xi'|'bench', index: number }
+
+    function renderCard(player, listName, index) {
+      const div = document.createElement("div");
+      const isSel = selected && selected.list === listName && selected.index === index;
+      div.className = "card" + (isSel ? " selected" : "");
+      div.innerHTML = `
+        <div class="rating">${player.ovr}</div>
+        <div class="pos">${player.pos}</div>
+        <div class="name">${player.name}</div>
+      `;
+      div.onclick = () => {
+        if (!selected) {
+          selected = { list: listName, index };
+        } else if (selected.list === listName && selected.index === index) {
+          selected = null;
+        } else {
+          const a = selected.list === "xi" ? xi[selected.index] : bench[selected.index];
+          const b = listName === "xi" ? xi[index] : bench[index];
+          if (selected.list === "xi") xi[selected.index] = b; else bench[selected.index] = b;
+          if (listName === "xi") xi[index] = a; else bench[index] = a;
+          selected = null;
+        }
+        render();
+      };
+      return div;
+    }
+
+    function render() {
+      const pitch = document.getElementById("pitch");
+      const benchEl = document.getElementById("bench");
+      pitch.innerHTML = "";
+      benchEl.innerHTML = "";
+
+      [0, 1, 2, 3].forEach(r => {
+        const rowDiv = document.createElement("div");
+        rowDiv.className = "row";
+        xi.forEach((p, idx) => {
+          if (p.row === r) rowDiv.appendChild(renderCard(p, "xi", idx));
+        });
+        pitch.appendChild(rowDiv);
+      });
+
+      bench.forEach((p, idx) => benchEl.appendChild(renderCard(p, "bench", idx)));
+
+      const avg = Math.round(xi.reduce((s, p) => s + p.ovr, 0) / xi.length);
+      document.getElementById("ovrBadge").textContent = "OVR: " + avg;
+    }
+
+    render();
+  </script>
+</body>
+</html>
